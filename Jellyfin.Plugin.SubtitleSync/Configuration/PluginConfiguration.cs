@@ -18,6 +18,16 @@ public class PluginConfiguration : BasePluginConfiguration
     public string BazarrApiKey { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the sync button is added to the web player.
+    /// </summary>
+    public bool ShowPlayerButton { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the playlist workflow (for apps without the button) is enabled.
+    /// </summary>
+    public bool EnablePlaylistRequests { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the playlist users add items to.
     /// </summary>
     public string PlaylistName { get; set; } = "Subtitles out of sync";
@@ -25,7 +35,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// Gets or sets a value indicating whether an empty request playlist is created for every user.
     /// </summary>
-    public bool CreatePlaylistsForUsers { get; set; } = true;
+    public bool CreatePlaylistsForUsers { get; set; }
 
     /// <summary>
     /// Gets or sets a comma separated list of ISO 639-1 codes to sync (e.g. "nl,en"). Empty = all external subtitles.

@@ -144,6 +144,51 @@ public class BazarrClient
     }
 
     /// <summary>
+    /// Lists Bazarr's background jobs.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The jobs.</returns>
+    public async Task<IReadOnlyList<BazarrJob>> GetJobsAsync(CancellationToken cancellationToken)
+    {
+        using var doc = await GetAsync("/api/system/jobs", cancellationToken).ConfigureAwait(false);
+        var jobs = new List<BazarrJob>();
+        foreach (var j in doc.RootElement.GetProperty("data").EnumerateArray())
+        {
+            jobs.Add(new BazarrJob(
+                Num(j, "job_id") ?? 0,
+                Str(j, "job_name") ?? string.Empty,
+                Str(j, "status") ?? string.Empty,
+                Dbl(j, "progress_value"),
+                Dbl(j, "progress_max")));
+        }
+
+        return jobs;
+    }
+
+    /// <summary>
+    /// Gets the offset Bazarr reported for the most recent sync of a subtitle, e.g. "-2.35".
+    /// </summary>
+    /// <param name="media">The movie or episode.</param>
+    /// <param name="language">ISO 639-1 code.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The description of the latest sync history entry, or null.</returns>
+    public async Task<string?> GetLastSyncDescriptionAsync(BazarrMedia media, string language, CancellationToken cancellationToken)
+    {
+        var (path, idField) = media.Type == "movie" ? ("/api/movies/history", "radarrId") : ("/api/episodes/history", "sonarrEpisodeId");
+        using var doc = await GetAsync(path + "?start=0&length=50", cancellationToken).ConfigureAwait(false);
+        foreach (var h in doc.RootElement.GetProperty("data").EnumerateArray())
+        {
+            if (Num(h, "action") == 5 && Num(h, idField) == media.Id
+                && h.TryGetProperty("language", out var lang) && string.Equals(Str(lang, "code2"), language, StringComparison.OrdinalIgnoreCase))
+            {
+                return Str(h, "description");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Checks the connection to Bazarr.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -191,6 +236,21 @@ public class BazarrClient
         };
     }
 
+    private static double? Dbl(JsonElement e, string name)
+    {
+        if (!e.TryGetProperty(name, out var v))
+        {
+            return null;
+        }
+
+        return v.ValueKind switch
+        {
+            JsonValueKind.Number => v.GetDouble(),
+            JsonValueKind.String when double.TryParse(v.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) => d,
+            _ => null
+        };
+    }
+
     private static BazarrMedia ToMedia(JsonElement e, string type, string idField)
     {
         var subs = new List<BazarrSubtitle>();
@@ -207,6 +267,7 @@ public class BazarrClient
 
                 subs.Add(new BazarrSubtitle(
                     code,
+                    Str(s, "code3"),
                     path,
                     s.TryGetProperty("forced", out var f) && f.ValueKind == JsonValueKind.True,
                     s.TryGetProperty("hi", out var h) && h.ValueKind == JsonValueKind.True));

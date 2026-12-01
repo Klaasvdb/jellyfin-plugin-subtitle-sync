@@ -64,7 +64,7 @@ public class ProcessRequestsTask : IScheduledTask
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
         var config = Plugin.Instance?.Configuration;
-        if (config is null || string.IsNullOrWhiteSpace(config.BazarrApiKey) || string.IsNullOrWhiteSpace(config.PlaylistName))
+        if (config is null || !config.EnablePlaylistRequests || string.IsNullOrWhiteSpace(config.BazarrApiKey) || string.IsNullOrWhiteSpace(config.PlaylistName))
         {
             _logger.LogDebug("Subtitle Sync is not configured yet");
             return;
@@ -112,7 +112,7 @@ public class ProcessRequestsTask : IScheduledTask
             cancellationToken.ThrowIfCancellationRequested();
             var (playlistId, entryId, item, userName) = work[i];
 
-            await _syncService.SyncItemAsync(item, userName, cancellationToken).ConfigureAwait(false);
+            await _syncService.SyncAndWaitAsync(item, userName, cancellationToken).ConfigureAwait(false);
 
             if (config.RemoveFromPlaylistWhenDone)
             {

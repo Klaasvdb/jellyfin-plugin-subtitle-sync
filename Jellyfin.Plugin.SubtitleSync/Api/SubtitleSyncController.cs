@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,15 +37,15 @@ public class SubtitleSyncController : ControllerBase
     }
 
     /// <summary>
-    /// Requests a subtitle sync for one movie or episode. Any signed-in user may call this.
-    /// The sync runs in the background; see the history for the result.
+    /// Starts a subtitle sync for one movie or episode. Any signed-in user may call this.
     /// </summary>
     /// <param name="itemId">Jellyfin item id.</param>
-    /// <returns>202 when queued.</returns>
+    /// <param name="subtitleStreamIndex">Index of the subtitle stream being watched (optional; all external subtitles if omitted).</param>
+    /// <returns>The job to poll.</returns>
     [HttpPost("Items/{itemId}")]
-    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult RequestSync([FromRoute] Guid itemId)
+    public ActionResult<SyncJob> RequestSync([FromRoute] Guid itemId, [FromQuery] int? subtitleStreamIndex)
     {
         var item = _libraryManager.GetItemById(itemId);
         if (item is null)
@@ -52,9 +53,21 @@ public class SubtitleSyncController : ControllerBase
             return NotFound();
         }
 
-        var userName = CurrentUserName();
-        _ = Task.Run(() => _syncService.SyncItemAsync(item, userName, CancellationToken.None), CancellationToken.None);
-        return Accepted();
+        return Ok(_syncService.StartSync(item, subtitleStreamIndex, CurrentUserName()));
+    }
+
+    /// <summary>
+    /// Gets the state of a sync job.
+    /// </summary>
+    /// <param name="jobId">Job id.</param>
+    /// <returns>The job.</returns>
+    [HttpGet("Jobs/{jobId}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<SyncJob> GetJob([FromRoute] Guid jobId)
+    {
+        var job = _syncService.GetJob(jobId);
+        return job is null ? NotFound() : Ok(job);
     }
 
     /// <summary>
@@ -84,6 +97,30 @@ public class SubtitleSyncController : ControllerBase
         {
             return Ok(new { ok = false, message = ex.Message });
         }
+    }
+
+    /// <summary>
+    /// The script that adds the sync button to the web player.
+    /// </summary>
+    /// <returns>JavaScript.</returns>
+    [HttpGet("ClientScript")]
+    [AllowAnonymous]
+    [Produces("application/javascript")]
+    public ActionResult ClientScript()
+    {
+        if (Plugin.Instance?.Configuration.ShowPlayerButton == false)
+        {
+            return Content("/* Subtitle Sync: player button disabled */", "application/javascript");
+        }
+
+        var stream = typeof(Plugin).Assembly.GetManifestResourceStream("Jellyfin.Plugin.SubtitleSync.Web.subtitleSync.js");
+        if (stream is null)
+        {
+            return NotFound();
+        }
+
+        using var reader = new StreamReader(stream);
+        return Content(reader.ReadToEnd(), "application/javascript");
     }
 
     private string CurrentUserName()

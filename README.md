@@ -1,18 +1,24 @@
 # Subtitle Sync for Jellyfin
 
-Let **any Jellyfin user** ask for a subtitle re-sync, from **any Jellyfin app** (web, Android, TV, …), without giving them access to Bazarr.
+A **sync button in the Jellyfin player**: when the subtitles run early or late, the viewer clicks it and the subtitle they are watching gets re-timed on the spot by [Bazarr](https://www.bazarr.media/) ([ffsubsync](https://github.com/smacke/ffsubsync)), with a **progress bar** in the player. No Bazarr access needed for your users.
 
-Subtitles that run a few seconds early or late are annoying, but syncing *every* subtitle automatically is slow and sometimes makes things worse (silent films, foreign-language audio…). This plugin syncs **only what people actually report**:
+Syncing *every* subtitle automatically is slow and sometimes makes things worse (silent films, foreign-language audio…). This plugin only syncs what people actually notice.
 
-1. A user notices the subtitles are off and adds the movie or episode to their playlist **"Subtitles out of sync"**.
-2. Every 5 minutes the plugin picks up those items, finds them in [Bazarr](https://www.bazarr.media/) and asks Bazarr to re-time the external subtitle files (Bazarr uses [ffsubsync](https://github.com/smacke/ffsubsync)).
-3. The item is removed from the playlist, Jellyfin re-reads the subtitles, and the result shows up in the plugin's settings page.
+How it works:
+
+1. The plugin adds a **sync** button (🔄) right next to the subtitles button in the web player.
+2. The viewer clicks it. The plugin finds the movie/episode in Bazarr and asks Bazarr to sync **the subtitle that is currently selected**.
+3. A progress bar shows Bazarr's real progress; when it's done the player reloads the subtitle and shows how much it was shifted (e.g. `NL: shifted -2.4 s`).
+
+For apps that don't use the web player (e.g. Android TV), there is an optional **playlist mode**: users add the item to a playlist (default *"Subtitles out of sync"*) and a scheduled task syncs it within 5 minutes.
 
 ## Requirements
 
 - Jellyfin **12.4+**
 - Bazarr (tested with 1.6.2) with your movies/series coming from Radarr/Sonarr
 - Subtitles stored as **external files** next to the video (embedded subtitles can't be synced)
+- The [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) plugin, for the player button
+- The button works in clients that use the Jellyfin web player (browser, Jellyfin Media Player, Android/iOS app). Native TV apps can use playlist mode.
 
 ## Installation
 
@@ -23,15 +29,17 @@ Subtitles that run a few seconds early or late are annoying, but syncing *every*
 2. **Catalog → Subtitle Sync → Install**, then restart Jellyfin.
 3. **Dashboard → Plugins → Subtitle Sync**: fill in the Bazarr URL and API key, click *Save*, then *Test Bazarr connection*.
 
-The playlist is created for every user the first time the task runs (you can turn that off and let users create it themselves; the name just has to match).
+Reload Jellyfin in your browser: the 🔄 button appears next to the subtitles button while a video plays.
 
 ## Settings
 
 | Setting | Default | |
 |---|---|---|
 | Bazarr URL / API key | – | URL as seen from the Jellyfin server |
+| Show the sync button in the web player | on | |
+| Playlist requests | off | Playlist mode for apps without the button |
 | Playlist name | `Subtitles out of sync` | Translate it for your users if you like |
-| Create this playlist for every user | on | |
+| Create this playlist for every user | off | |
 | Remove items after processing | on | Otherwise the item would be synced again every 5 minutes |
 | Languages | *(all)* | e.g. `nl,en` to only sync those |
 | Maximum offset | 60 s | Passed to ffsubsync |
@@ -50,8 +58,10 @@ Paths don't need to be the same in Jellyfin and Bazarr (different Docker mounts 
 
 | Endpoint | Who | |
 |---|---|---|
-| `POST /SubtitleSync/Items/{itemId}` | any signed-in user | Sync one item now (runs in the background) |
-| `GET /SubtitleSync/History` | admins | Last 200 requests |
+| `POST /SubtitleSync/Items/{itemId}?subtitleStreamIndex=N` | any signed-in user | Start a sync (one subtitle, or all external ones if no index); returns a job |
+| `GET /SubtitleSync/Jobs/{jobId}` | any signed-in user | Job state and progress (0–100) |
+| `GET /SubtitleSync/ClientScript` | anyone | The player script |
+| `GET /SubtitleSync/History` | admins | Recent requests |
 | `POST /SubtitleSync/Test` | admins | Test the Bazarr connection |
 
 ## Building

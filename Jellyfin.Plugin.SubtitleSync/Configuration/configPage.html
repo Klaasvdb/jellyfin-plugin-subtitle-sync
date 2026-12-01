@@ -9,9 +9,9 @@
         <div data-role="content">
             <div class="content-primary">
                 <h2>Subtitle Sync</h2>
-                <p>Users add a movie or episode to their playlist <b id="ssPlaylistHint">Subtitles out of sync</b>.
-                   Every few minutes the scheduled task <i>Process subtitle sync requests</i> asks Bazarr to re-time the
-                   external subtitles of those items (ffsubsync) and removes them from the playlist.</p>
+                <p>Adds a <b>sync</b> button next to the subtitles button in the web player. Viewers click it when the
+                   subtitles are off; Bazarr re-times the subtitle they are watching (ffsubsync) and a progress bar shows how far it is.
+                   The button needs the <i>File Transformation</i> plugin.</p>
 
                 <form id="SubtitleSyncConfigForm">
                     <h3>Bazarr</h3>
@@ -26,7 +26,22 @@
                         <div class="fieldDescription">Bazarr → Settings → General → Security → API Key</div>
                     </div>
 
-                    <h3>Requests</h3>
+                    <h3>Player button</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="ShowPlayerButton" type="checkbox" is="emby-checkbox" />
+                            <span>Show the sync button in the web player</span>
+                        </label>
+                        <div class="fieldDescription">After changing this, users need to reload the page.</div>
+                    </div>
+
+                    <h3>Playlist requests (for apps without the button)</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="EnablePlaylistRequests" type="checkbox" is="emby-checkbox" />
+                            <span>Sync items users add to the playlist below (checked every 5 minutes)</span>
+                        </label>
+                    </div>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="PlaylistName">Playlist name</label>
                         <input id="PlaylistName" type="text" is="emby-input" />
@@ -86,7 +101,7 @@
                 var pluginId = '91ca68d2-3d17-4b72-9c6c-311f29c9e929';
                 var page = document.querySelector('#SubtitleSyncConfigPage');
                 var text = ['BazarrUrl', 'BazarrApiKey', 'PlaylistName', 'Languages', 'MaxOffsetSeconds'];
-                var bools = ['CreatePlaylistsForUsers', 'RemoveFromPlaylistWhenDone', 'NoFixFramerate', 'GoldenSectionSearch'];
+                var bools = ['ShowPlayerButton', 'EnablePlaylistRequests', 'CreatePlaylistsForUsers', 'RemoveFromPlaylistWhenDone', 'NoFixFramerate', 'GoldenSectionSearch'];
 
                 function esc(s) {
                     var d = document.createElement('div');
@@ -102,10 +117,11 @@
                             return;
                         }
                         body.innerHTML = rows.map(function (r) {
-                            var t = new Date(r.Time || r.time).toLocaleString();
-                            var ok = (r.Success !== undefined ? r.Success : r.success);
+                            var t = new Date(r.Started || r.started).toLocaleString();
+                            var state = r.State || r.state;
+                            var icon = state === 'done' ? '✅ ' : (state === 'failed' ? '⚠️ ' : '⏳ ');
                             return '<tr><td>' + esc(t) + '</td><td>' + esc(r.User || r.user) + '</td><td>' + esc(r.Item || r.item) +
-                                '</td><td>' + (ok ? '✅ ' : '⚠️ ') + esc(r.Message || r.message) + '</td></tr>';
+                                '</td><td>' + icon + esc(r.Message || r.message) + '</td></tr>';
                         }).join('');
                     }).catch(function () { });
                 }
@@ -115,7 +131,6 @@
                     ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                         text.forEach(function (k) { page.querySelector('#' + k).value = config[k] == null ? '' : config[k]; });
                         bools.forEach(function (k) { page.querySelector('#' + k).checked = !!config[k]; });
-                        page.querySelector('#ssPlaylistHint').textContent = config.PlaylistName;
                         Dashboard.hideLoadingMsg();
                     });
                     loadHistory();

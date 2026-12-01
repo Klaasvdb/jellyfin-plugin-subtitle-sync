@@ -15,5 +15,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddSingleton<BazarrClient>();
         serviceCollection.AddSingleton<SubtitleSyncService>();
+        serviceCollection.AddHostedService<Web.TransformationRegistration>();
     }
 }
