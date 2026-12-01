@@ -6,7 +6,7 @@ Syncing *every* subtitle automatically is slow and sometimes makes things worse 
 
 How it works:
 
-1. The plugin adds a **sync** button (🔄) right next to the subtitles button in the web player.
+1. The plugin adds a **sync** button (🔄) next to the settings (gear) button in the web player.
 2. The viewer clicks it. The plugin finds the movie/episode in Bazarr and asks Bazarr to sync **the subtitle that is currently selected**.
 3. A progress bar shows Bazarr's real progress; when it's done the player reloads the subtitle and shows how much it was shifted (e.g. `NL: shifted -2.4 s`).
 
@@ -29,7 +29,7 @@ For apps that don't use the web player (e.g. Android TV), there is an optional *
 2. **Catalog → Subtitle Sync → Install**, then restart Jellyfin.
 3. **Dashboard → Plugins → Subtitle Sync**: fill in the Bazarr URL and API key, click *Save*, then *Test Bazarr connection*.
 
-Reload Jellyfin in your browser: the 🔄 button appears next to the subtitles button while a video plays.
+Reload Jellyfin in your browser: the 🔄 button appears next to the settings (gear) button while a video with subtitles plays.
 
 ## Settings
 
@@ -43,7 +43,7 @@ Reload Jellyfin in your browser: the 🔄 button appears next to the subtitles b
 | Remove items after processing | on | Otherwise the item would be synced again every 5 minutes |
 | Languages | *(all)* | e.g. `nl,en` to only sync those |
 | Maximum offset | 60 s | Passed to ffsubsync |
-| Don't fix framerate / Golden-section search | on / off | ffsubsync options |
+| Don't fix framerate / Golden-section search | off / off | ffsubsync options (framerate correction fixes subtitles that drift, e.g. 25 vs 23.976 fps) |
 
 The check interval can be changed under **Dashboard → Scheduled Tasks → Subtitle Sync → Process subtitle sync requests**.
 

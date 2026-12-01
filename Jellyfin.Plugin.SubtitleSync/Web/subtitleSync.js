@@ -147,8 +147,10 @@
     function addButton() {
         var buttons = document.querySelectorAll('.videoOsdBottom .btnSubtitles');
         buttons.forEach(function (subtitlesButton) {
-            var next = subtitlesButton.nextElementSibling;
-            if (next && next.classList.contains('btnSubtitleSync')) { return; }
+            var bar = subtitlesButton.parentElement;
+            if (!bar || bar.querySelector('.btnSubtitleSync')) { return; }
+            // Place it right before the settings (gear) button; fall back to next to the subtitles button.
+            var settingsButton = bar.querySelector('.btnVideoOsdSettings');
             // Plain button: jellyfin-web's webcomponents polyfill breaks createElement(tag, { is: … }).
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -157,7 +159,11 @@
             btn.setAttribute('aria-label', T.button);
             btn.innerHTML = '<span class="xlargePaperIconButton material-icons sync" aria-hidden="true"></span>';
             btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); startSync(); });
-            subtitlesButton.insertAdjacentElement('afterend', btn);
+            if (settingsButton) {
+                settingsButton.insertAdjacentElement('beforebegin', btn);
+            } else {
+                subtitlesButton.insertAdjacentElement('afterend', btn);
+            }
             syncVisibility(btn, subtitlesButton);
             new MutationObserver(function () { syncVisibility(btn, subtitlesButton); })
                 .observe(subtitlesButton, { attributes: true, attributeFilter: ['class'] });

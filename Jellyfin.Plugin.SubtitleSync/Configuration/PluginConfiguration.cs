@@ -55,7 +55,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// Gets or sets a value indicating whether framerate correction is disabled.
     /// </summary>
-    public bool NoFixFramerate { get; set; } = true;
+    public bool NoFixFramerate { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether items are removed from the playlist after processing.
