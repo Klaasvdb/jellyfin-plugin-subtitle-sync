@@ -32,7 +32,8 @@ public static class IndexTransformation
         var at = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
 
         // Only touch a real HTML document, never anything else that happens to match the pattern.
-        if (at < 0 || html.Contains(Marker, StringComparison.Ordinal))
+        var isHtmlDocument = html.TrimStart().StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase);
+        if (!isHtmlDocument || at < 0 || html.Contains(Marker, StringComparison.Ordinal))
         {
             return html;
         }

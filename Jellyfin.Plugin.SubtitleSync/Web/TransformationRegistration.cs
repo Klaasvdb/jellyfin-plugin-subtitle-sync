@@ -71,8 +71,10 @@ public class TransformationRegistration : IHostedService
         var json = JsonSerializer.Serialize(new
         {
             id = TransformationId,
-            // Regex! A bare "index.html" would also match chunks like "session-login-index-html.123.chunk.js".
-            fileNamePattern = @"(^|/)index\.html$",
+            // Must be exactly "index.html": File Transformation groups transformations per pattern and an exact
+            // match wins over regexes. Because the pattern is also a regex it matches JS chunks such as
+            // "session-login-index-html.123.chunk.js" too, so IndexTransformation only touches real HTML documents.
+            fileNamePattern = "index.html",
             callbackAssembly = typeof(IndexTransformation).Assembly.FullName,
             callbackClass = typeof(IndexTransformation).FullName,
             callbackMethod = nameof(IndexTransformation.Transform)
