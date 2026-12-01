@@ -1,4 +1,4 @@
-/* Subtitle Sync for Jellyfin – adds a "sync subtitles" button to the video player. */
+/* Subtitle Sync for Jellyfin – adds "Sync subtitles" to the video player's settings menu. */
 (function () {
     'use strict';
     if (window.__subtitleSyncLoaded) { return; }
@@ -139,46 +139,40 @@
         });
     }
 
-    /* ---------- button in the player ---------- */
-    function syncVisibility(ours, subtitlesButton) {
-        ours.classList.toggle('hide', subtitlesButton.classList.contains('hide'));
+    /* ---------- item in the player's settings (gear) menu ---------- */
+    var settingsClickedAt = 0;
+    document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.videoOsdBottom .btnVideoOsdSettings')) {
+            settingsClickedAt = Date.now();
+        }
+    }, true);
+
+    function addMenuItem() {
+        if (!settingsClickedAt || Date.now() - settingsClickedAt > 3000) { return; }
+        var scrollers = document.querySelectorAll('.actionSheetScroller');
+        var scroller = scrollers[scrollers.length - 1];
+        if (!scroller || scroller.querySelector('.subtitleSyncMenuItem')) { return; }
+        var sample = scroller.querySelector('.actionSheetMenuItem');
+        if (!sample) { return; }
+        settingsClickedAt = 0; // only the first menu, not the submenus it opens
+
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.className = sample.className + ' subtitleSyncMenuItem';
+        item.setAttribute('data-id', 'subtitlesync');
+        item.innerHTML = '<span class="actionsheetMenuItemIcon listItemIcon listItemIcon-transparent material-icons sync" aria-hidden="true"></span>' +
+            '<div class="listItemBody actionsheetListItemBody"><div class="listItemBodyText actionSheetItemText"></div></div>';
+        item.querySelector('.actionSheetItemText').textContent = T.button;
+        // The action sheet closes itself on any .actionSheetMenuItem click; jellyfin ignores the unknown id.
+        item.addEventListener('click', function () { setTimeout(startSync, 0); });
+        scroller.appendChild(item);
     }
 
-    function addButton() {
-        var buttons = document.querySelectorAll('.videoOsdBottom .btnSubtitles');
-        buttons.forEach(function (subtitlesButton) {
-            var bar = subtitlesButton.parentElement;
-            if (!bar || bar.querySelector('.btnSubtitleSync')) { return; }
-            // Place it right before the settings (gear) button; fall back to next to the subtitles button.
-            var settingsButton = bar.querySelector('.btnVideoOsdSettings');
-            // Plain button: jellyfin-web's webcomponents polyfill breaks createElement(tag, { is: … }).
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btnSubtitleSync autoSize paper-icon-button-light';
-            btn.title = T.button;
-            btn.setAttribute('aria-label', T.button);
-            btn.innerHTML = '<span class="xlargePaperIconButton material-icons sync" aria-hidden="true"></span>';
-            btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); startSync(); });
-            if (settingsButton) {
-                settingsButton.insertAdjacentElement('beforebegin', btn);
-            } else {
-                subtitlesButton.insertAdjacentElement('afterend', btn);
-            }
-            syncVisibility(btn, subtitlesButton);
-            new MutationObserver(function () { syncVisibility(btn, subtitlesButton); })
-                .observe(subtitlesButton, { attributes: true, attributeFilter: ['class'] });
-        });
+    function safeAddMenuItem() {
+        try { addMenuItem(); } catch (e) { console.error('[SubtitleSync]', e); }
     }
 
-    function safeAddButton() {
-        try { addButton(); } catch (e) { console.error('[SubtitleSync]', e); }
-    }
-
-    var pending = false;
     new MutationObserver(function () {
-        if (pending) { return; }
-        pending = true;
-        setTimeout(function () { pending = false; safeAddButton(); }, 250);
+        if (settingsClickedAt) { safeAddMenuItem(); }
     }).observe(document.body, { childList: true, subtree: true });
-    safeAddButton();
 })();

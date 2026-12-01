@@ -1,13 +1,13 @@
 # Subtitle Sync for Jellyfin
 
-A **sync button in the Jellyfin player**: when the subtitles run early or late, the viewer clicks it and the subtitle they are watching gets re-timed on the spot by [Bazarr](https://www.bazarr.media/) ([ffsubsync](https://github.com/smacke/ffsubsync)), with a **progress bar** in the player. No Bazarr access needed for your users.
+A **sync option in the Jellyfin player**: when the subtitles run early or late, the viewer picks *Sync subtitles* in the player's settings menu and the subtitle they are watching gets re-timed on the spot by [Bazarr](https://www.bazarr.media/) ([ffsubsync](https://github.com/smacke/ffsubsync)), with a **progress bar** in the player. No Bazarr access needed for your users.
 
 Syncing *every* subtitle automatically is slow and sometimes makes things worse (silent films, foreign-language audio…). This plugin only syncs what people actually notice.
 
 How it works:
 
-1. The plugin adds a **sync** button (🔄) next to the settings (gear) button in the web player.
-2. The viewer clicks it. The plugin finds the movie/episode in Bazarr and asks Bazarr to sync **the subtitle that is currently selected**.
+1. The plugin adds **Sync subtitles** (🔄) to the player's settings menu (the gear ⚙️ button) in the web player.
+2. The viewer opens the gear menu and picks it. The plugin finds the movie/episode in Bazarr and asks Bazarr to sync **the subtitle that is currently selected**.
 3. A progress bar shows Bazarr's real progress; when it's done the player reloads the subtitle and shows how much it was shifted (e.g. `NL: shifted -2.4 s`).
 
 For apps that don't use the web player (e.g. Android TV), there is an optional **playlist mode**: users add the item to a playlist (default *"Subtitles out of sync"*) and a scheduled task syncs it within 5 minutes.
@@ -29,7 +29,7 @@ For apps that don't use the web player (e.g. Android TV), there is an optional *
 2. **Catalog → Subtitle Sync → Install**, then restart Jellyfin.
 3. **Dashboard → Plugins → Subtitle Sync**: fill in the Bazarr URL and API key, click *Save*, then *Test Bazarr connection*.
 
-Reload Jellyfin in your browser: the 🔄 button appears next to the settings (gear) button while a video with subtitles plays.
+Reload Jellyfin in your browser: open a video, click the gear ⚙️ and you'll find **Sync subtitles** at the bottom of the menu.
 
 ## Settings
 
