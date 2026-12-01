@@ -274,7 +274,7 @@ public class BazarrClient
             }
         }
 
-        return new BazarrMedia(type, Num(e, idField) ?? 0, Str(e, "title") ?? Str(e, "path") ?? "?", subs);
+        return new BazarrMedia(type, Num(e, idField) ?? 0, Str(e, "title") ?? Str(e, "path") ?? "?", Str(e, "path"), subs);
     }
 
     private async Task<List<JsonElement>> GetMoviesAsync(CancellationToken cancellationToken)

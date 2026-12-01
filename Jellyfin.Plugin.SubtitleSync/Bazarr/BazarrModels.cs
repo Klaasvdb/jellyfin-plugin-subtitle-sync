@@ -8,8 +8,9 @@ namespace Jellyfin.Plugin.SubtitleSync.Bazarr;
 /// <param name="Type">"movie" or "episode".</param>
 /// <param name="Id">radarrId or sonarrEpisodeId.</param>
 /// <param name="Title">Display title.</param>
+/// <param name="VideoPath">Video path as seen by Bazarr.</param>
 /// <param name="Subtitles">External subtitle files.</param>
-public record BazarrMedia(string Type, int Id, string Title, IReadOnlyList<BazarrSubtitle> Subtitles);
+public record BazarrMedia(string Type, int Id, string Title, string? VideoPath, IReadOnlyList<BazarrSubtitle> Subtitles);
 
 /// <summary>
 /// An external subtitle file known by Bazarr.

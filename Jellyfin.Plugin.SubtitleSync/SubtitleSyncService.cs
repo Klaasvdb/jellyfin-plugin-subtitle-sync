@@ -151,6 +151,30 @@ public partial class SubtitleSyncService
     private static string? FileName(string? path)
         => string.IsNullOrEmpty(path) ? null : path.Replace('\\', '/').Split('/').Last();
 
+    private static string? TwoLetter(string? language)
+    {
+        if (string.IsNullOrEmpty(language))
+        {
+            return null;
+        }
+
+        if (language.Length == 2)
+        {
+            return language.ToLowerInvariant();
+        }
+
+        // Jellyfin uses ISO 639-2 (eng, nld/dut, fre/fra …).
+        var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["dut"] = "nl", ["fre"] = "fr", ["ger"] = "de", ["chi"] = "zh", ["cze"] = "cs", ["gre"] = "el" };
+        if (aliases.TryGetValue(language, out var alias))
+        {
+            return alias;
+        }
+
+        var culture = CultureInfo.GetCultures(CultureTypes.NeutralCultures)
+            .FirstOrDefault(c => string.Equals(c.ThreeLetterISOLanguageName, language, StringComparison.OrdinalIgnoreCase));
+        return culture?.TwoLetterISOLanguageName;
+    }
+
     [GeneratedRegex(@"offset of (-?[0-9.]+) seconds")]
     private static partial Regex OffsetRegex();
 
@@ -239,11 +263,23 @@ public partial class SubtitleSyncService
         List<BazarrSubtitle> subtitles;
         if (stream is not null)
         {
-            var name = FileName(stream.Path);
-            var match = media.Subtitles.FirstOrDefault(s => string.Equals(FileName(s.Path), name, StringComparison.OrdinalIgnoreCase))
+            // Use the file Jellyfin actually plays: Bazarr's database may still list an older name
+            // (e.g. after a script renamed "x.en.srt" to "x.en.default.srt"). Bazarr sees the same folder
+            // as the video, possibly under a different mount, so combine Bazarr's video folder with our file name.
+            var name = FileName(stream.Path)!;
+            var known = media.Subtitles.FirstOrDefault(s => string.Equals(FileName(s.Path), name, StringComparison.OrdinalIgnoreCase))
                 ?? media.Subtitles.FirstOrDefault(s => !string.IsNullOrEmpty(stream.Language)
                     && (string.Equals(s.Language3, stream.Language, StringComparison.OrdinalIgnoreCase) || string.Equals(s.Language, stream.Language, StringComparison.OrdinalIgnoreCase)));
-            subtitles = match is null ? [] : [match];
+            var language = known?.Language ?? TwoLetter(stream.Language);
+            if (string.IsNullOrEmpty(language) || string.IsNullOrEmpty(media.VideoPath))
+            {
+                Fail(job, "Could not determine the subtitle language or location for Bazarr.");
+                return;
+            }
+
+            var bazarrVideo = media.VideoPath.Replace('\\', '/');
+            var bazarrPath = bazarrVideo[..(bazarrVideo.LastIndexOf('/') + 1)] + name;
+            subtitles = [new BazarrSubtitle(language, known?.Language3, bazarrPath, stream.IsForced, stream.IsHearingImpaired)];
         }
         else
         {

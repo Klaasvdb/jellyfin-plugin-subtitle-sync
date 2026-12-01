@@ -149,8 +149,9 @@
         buttons.forEach(function (subtitlesButton) {
             var next = subtitlesButton.nextElementSibling;
             if (next && next.classList.contains('btnSubtitleSync')) { return; }
-            var btn = document.createElement('button', { is: 'paper-icon-button-light' });
-            btn.setAttribute('is', 'paper-icon-button-light');
+            // Plain button: jellyfin-web's webcomponents polyfill breaks createElement(tag, { is: … }).
+            var btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'btnSubtitleSync autoSize paper-icon-button-light';
             btn.title = T.button;
             btn.setAttribute('aria-label', T.button);
@@ -163,6 +164,15 @@
         });
     }
 
-    new MutationObserver(function () { addButton(); }).observe(document.body, { childList: true, subtree: true });
-    addButton();
+    function safeAddButton() {
+        try { addButton(); } catch (e) { console.error('[SubtitleSync]', e); }
+    }
+
+    var pending = false;
+    new MutationObserver(function () {
+        if (pending) { return; }
+        pending = true;
+        setTimeout(function () { pending = false; safeAddButton(); }, 250);
+    }).observe(document.body, { childList: true, subtree: true });
+    safeAddButton();
 })();
