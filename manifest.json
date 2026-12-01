@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.1.1.0",
+        "changelog": "Fix: web app broke because JS chunks were patched",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Klaasvdb/jellyfin-plugin-subtitle-sync/releases/download/v1.1.1.0/subtitle-sync_1.1.1.0.zip",
+        "checksum": "fd92cab4c958acb80d63129aced6efae",
+        "timestamp": "2026-12-01T08:35:15Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "Sync button with progress bar in the web player",
         "targetAbi": "12.4.0.0",
