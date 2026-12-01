@@ -29,14 +29,16 @@ public static class IndexTransformation
     public static string Transform(TransformationPayload payload)
     {
         var html = payload.Contents ?? string.Empty;
-        if (html.Contains(Marker, StringComparison.Ordinal))
+        var at = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+
+        // Only touch a real HTML document, never anything else that happens to match the pattern.
+        if (at < 0 || html.Contains(Marker, StringComparison.Ordinal))
         {
             return html;
         }
 
         var version = typeof(IndexTransformation).Assembly.GetName().Version?.ToString() ?? "0";
         var tag = string.Format(CultureInfo.InvariantCulture, "<script {0} defer src=\"../SubtitleSync/ClientScript?v={1}\"></script>", Marker, version);
-        var at = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-        return at < 0 ? html + tag : html.Insert(at, tag);
+        return html.Insert(at, tag);
     }
 }

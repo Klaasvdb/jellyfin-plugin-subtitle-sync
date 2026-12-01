@@ -71,7 +71,8 @@ public class TransformationRegistration : IHostedService
         var json = JsonSerializer.Serialize(new
         {
             id = TransformationId,
-            fileNamePattern = "index.html",
+            // Regex! A bare "index.html" would also match chunks like "session-login-index-html.123.chunk.js".
+            fileNamePattern = @"(^|/)index\.html$",
             callbackAssembly = typeof(IndexTransformation).Assembly.FullName,
             callbackClass = typeof(IndexTransformation).FullName,
             callbackMethod = nameof(IndexTransformation.Transform)
