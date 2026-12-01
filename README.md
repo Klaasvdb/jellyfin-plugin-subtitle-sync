@@ -10,6 +10,14 @@ How it works:
 2. The viewer opens the gear menu and picks it. The plugin finds the movie/episode in Bazarr and asks Bazarr to sync **the subtitle that is currently selected**.
 3. A progress bar shows Bazarr's real progress; when it's done the player reloads the subtitle and shows how much it was shifted (e.g. `NL: shifted -2.4 s`).
 
+Safety nets:
+
+- **Undo**: after a sync, the gear menu also shows **Undo subtitle sync**, which shifts the subtitle back by the same amount (via Bazarr's `shift_offset`). Only offset-only syncs can be undone (not ones where ffsubsync also changed the framerate).
+- **Incomplete subtitles are refused**: a subtitle with far fewer lines than the runtime needs (e.g. a "forced"/signs-only file with 48 lines for a 2.5 h film) can't be aligned – ffsubsync would return a random offset – so the plugin says so instead of syncing.
+- If ffsubsync fails, the file is left untouched and the viewer is told.
+
+Note: ffsubsync applies **one offset to the whole file** (plus an optional framerate correction). It can't fix a subtitle made for a different cut of the film.
+
 For apps that don't use the web player (e.g. Android TV), there is an optional **playlist mode**: users add the item to a playlist (default *"Subtitles out of sync"*) and a scheduled task syncs it within 5 minutes.
 
 ## Requirements
@@ -59,6 +67,7 @@ Paths don't need to be the same in Jellyfin and Bazarr (different Docker mounts 
 | Endpoint | Who | |
 |---|---|---|
 | `POST /SubtitleSync/Items/{itemId}?subtitleStreamIndex=N` | any signed-in user | Start a sync (one subtitle, or all external ones if no index); returns a job |
+| `GET`/`POST /SubtitleSync/Items/{itemId}/Undo?subtitleStreamIndex=N` | any signed-in user | Can the last sync be undone? / Undo it |
 | `GET /SubtitleSync/Jobs/{jobId}` | any signed-in user | Job state and progress (0–100) |
 | `GET /SubtitleSync/ClientScript` | anyone | The player script |
 | `GET /SubtitleSync/History` | admins | Recent requests |

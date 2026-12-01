@@ -57,6 +57,38 @@ public class SubtitleSyncController : ControllerBase
     }
 
     /// <summary>
+    /// Tells whether the last sync of a subtitle can be undone.
+    /// </summary>
+    /// <param name="itemId">Jellyfin item id.</param>
+    /// <param name="subtitleStreamIndex">Subtitle stream index.</param>
+    /// <returns>{ available, offsetSeconds }.</returns>
+    [HttpGet("Items/{itemId}/Undo")]
+    public ActionResult GetUndo([FromRoute] Guid itemId, [FromQuery] int subtitleStreamIndex)
+    {
+        var item = _libraryManager.GetItemById(itemId);
+        var last = item is null ? null : _syncService.GetUndoInfo(item, subtitleStreamIndex);
+        return Ok(new { available = last is not null && Math.Abs(last.Scale - 1.0) < 0.001, offsetSeconds = last?.OffsetSeconds });
+    }
+
+    /// <summary>
+    /// Undoes the last sync of a subtitle.
+    /// </summary>
+    /// <param name="itemId">Jellyfin item id.</param>
+    /// <param name="subtitleStreamIndex">Subtitle stream index.</param>
+    /// <returns>The job to poll.</returns>
+    [HttpPost("Items/{itemId}/Undo")]
+    public ActionResult<SyncJob> Undo([FromRoute] Guid itemId, [FromQuery] int subtitleStreamIndex)
+    {
+        var item = _libraryManager.GetItemById(itemId);
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(_syncService.StartUndo(item, subtitleStreamIndex, CurrentUserName()));
+    }
+
+    /// <summary>
     /// Gets the state of a sync job.
     /// </summary>
     /// <param name="jobId">Job id.</param>

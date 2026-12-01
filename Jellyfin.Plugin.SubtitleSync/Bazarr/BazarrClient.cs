@@ -166,26 +166,58 @@ public class BazarrClient
     }
 
     /// <summary>
-    /// Gets the offset Bazarr reported for the most recent sync of a subtitle, e.g. "-2.35".
+    /// Gets the descriptions of Bazarr's sync history entries for one subtitle language of a movie/episode, newest first.
     /// </summary>
     /// <param name="media">The movie or episode.</param>
     /// <param name="language">ISO 639-1 code.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The description of the latest sync history entry, or null.</returns>
-    public async Task<string?> GetLastSyncDescriptionAsync(BazarrMedia media, string language, CancellationToken cancellationToken)
+    /// <returns>Descriptions like "English subtitles synchronization ended with an offset of -2.4 seconds …".</returns>
+    public async Task<IReadOnlyList<string>> GetSyncHistoryAsync(BazarrMedia media, string language, CancellationToken cancellationToken)
     {
         var (path, idField) = media.Type == "movie" ? ("/api/movies/history", "radarrId") : ("/api/episodes/history", "sonarrEpisodeId");
-        using var doc = await GetAsync(path + "?start=0&length=50", cancellationToken).ConfigureAwait(false);
+        using var doc = await GetAsync(path + "?start=0&length=200", cancellationToken).ConfigureAwait(false);
+        var result = new List<string>();
         foreach (var h in doc.RootElement.GetProperty("data").EnumerateArray())
         {
             if (Num(h, "action") == 5 && Num(h, idField) == media.Id
                 && h.TryGetProperty("language", out var lang) && string.Equals(Str(lang, "code2"), language, StringComparison.OrdinalIgnoreCase))
             {
-                return Str(h, "description");
+                result.Add(Str(h, "description") ?? string.Empty);
             }
         }
 
-        return null;
+        return result;
+    }
+
+    /// <summary>
+    /// Applies a Bazarr subtitle modification, e.g. "shift_offset(h=0,m=0,s=-2,ms=-400)". Blocks until done.
+    /// </summary>
+    /// <param name="media">The movie or episode.</param>
+    /// <param name="subtitle">The subtitle file.</param>
+    /// <param name="mod">The modification.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task.</returns>
+    public async Task ApplyModAsync(BazarrMedia media, BazarrSubtitle subtitle, string mod, CancellationToken cancellationToken)
+    {
+        var query = new Dictionary<string, string>
+        {
+            ["action"] = mod,
+            ["language"] = subtitle.Language,
+            ["path"] = subtitle.Path,
+            ["type"] = media.Type,
+            ["id"] = media.Id.ToString(CultureInfo.InvariantCulture),
+            ["forced"] = subtitle.Forced ? "True" : "False",
+            ["hi"] = subtitle.HearingImpaired ? "True" : "False",
+        };
+        var qs = string.Join('&', query.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
+        using var request = CreateRequest(HttpMethod.Patch, "/api/subtitles?" + qs);
+        using var client = CreateClient(TimeSpan.FromMinutes(5));
+        using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            throw new HttpRequestException($"Bazarr returned {(int)response.StatusCode}: {body}");
+        }
     }
 
     /// <summary>
