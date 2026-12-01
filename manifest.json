@@ -1,0 +1,12 @@
+[
+  {
+    "guid": "91ca68d2-3d17-4b72-9c6c-311f29c9e929",
+    "name": "Subtitle Sync",
+    "description": "Users add a movie or episode to the playlist \"Subtitles out of sync\"; the plugin asks Bazarr to re-time its external subtitles with ffsubsync.",
+    "overview": "Let users request a subtitle re-sync via Bazarr",
+    "owner": "Klaasvdb",
+    "category": "Subtitles",
+    "imageUrl": "",
+    "versions": []
+  }
+]

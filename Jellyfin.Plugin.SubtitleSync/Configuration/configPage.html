@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Subtitle Sync</title>
+</head>
+<body>
+    <div id="SubtitleSyncConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2>Subtitle Sync</h2>
+                <p>Users add a movie or episode to their playlist <b id="ssPlaylistHint">Subtitles out of sync</b>.
+                   Every few minutes the scheduled task <i>Process subtitle sync requests</i> asks Bazarr to re-time the
+                   external subtitles of those items (ffsubsync) and removes them from the playlist.</p>
+
+                <form id="SubtitleSyncConfigForm">
+                    <h3>Bazarr</h3>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="BazarrUrl">Bazarr URL</label>
+                        <input id="BazarrUrl" type="text" is="emby-input" />
+                        <div class="fieldDescription">As reachable from the Jellyfin server, e.g. http://192.168.1.10:6767</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="BazarrApiKey">Bazarr API key</label>
+                        <input id="BazarrApiKey" type="password" is="emby-input" autocomplete="off" />
+                        <div class="fieldDescription">Bazarr → Settings → General → Security → API Key</div>
+                    </div>
+
+                    <h3>Requests</h3>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="PlaylistName">Playlist name</label>
+                        <input id="PlaylistName" type="text" is="emby-input" />
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="CreatePlaylistsForUsers" type="checkbox" is="emby-checkbox" />
+                            <span>Create this playlist for every user</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="RemoveFromPlaylistWhenDone" type="checkbox" is="emby-checkbox" />
+                            <span>Remove items from the playlist after processing</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="Languages">Languages</label>
+                        <input id="Languages" type="text" is="emby-input" />
+                        <div class="fieldDescription">Comma separated ISO 639-1 codes, e.g. <code>nl,en</code>. Empty = all external subtitles.</div>
+                    </div>
+
+                    <h3>Sync options</h3>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="MaxOffsetSeconds">Maximum offset (seconds)</label>
+                        <input id="MaxOffsetSeconds" type="number" min="1" max="600" is="emby-input" />
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="NoFixFramerate" type="checkbox" is="emby-checkbox" />
+                            <span>Don't fix framerate</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="GoldenSectionSearch" type="checkbox" is="emby-checkbox" />
+                            <span>Golden-section search (slower, sometimes more accurate)</span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+                        <button is="emby-button" type="button" id="ssTest" class="raised block emby-button"><span>Test Bazarr connection</span></button>
+                        <div id="ssTestResult" class="fieldDescription"></div>
+                    </div>
+                </form>
+
+                <h3>Recent requests</h3>
+                <table style="width:100%;border-collapse:collapse" id="ssHistory">
+                    <thead><tr><th style="text-align:left">When</th><th style="text-align:left">User</th><th style="text-align:left">Item</th><th style="text-align:left">Result</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var pluginId = '91ca68d2-3d17-4b72-9c6c-311f29c9e929';
+                var page = document.querySelector('#SubtitleSyncConfigPage');
+                var text = ['BazarrUrl', 'BazarrApiKey', 'PlaylistName', 'Languages', 'MaxOffsetSeconds'];
+                var bools = ['CreatePlaylistsForUsers', 'RemoveFromPlaylistWhenDone', 'NoFixFramerate', 'GoldenSectionSearch'];
+
+                function esc(s) {
+                    var d = document.createElement('div');
+                    d.textContent = s == null ? '' : String(s);
+                    return d.innerHTML;
+                }
+
+                function loadHistory() {
+                    ApiClient.fetch({ url: ApiClient.getUrl('SubtitleSync/History'), type: 'GET', dataType: 'json' }).then(function (rows) {
+                        var body = page.querySelector('#ssHistory tbody');
+                        if (!rows || !rows.length) {
+                            body.innerHTML = '<tr><td colspan="4">No requests yet.</td></tr>';
+                            return;
+                        }
+                        body.innerHTML = rows.map(function (r) {
+                            var t = new Date(r.Time || r.time).toLocaleString();
+                            var ok = (r.Success !== undefined ? r.Success : r.success);
+                            return '<tr><td>' + esc(t) + '</td><td>' + esc(r.User || r.user) + '</td><td>' + esc(r.Item || r.item) +
+                                '</td><td>' + (ok ? '✅ ' : '⚠️ ') + esc(r.Message || r.message) + '</td></tr>';
+                        }).join('');
+                    }).catch(function () { });
+                }
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        text.forEach(function (k) { page.querySelector('#' + k).value = config[k] == null ? '' : config[k]; });
+                        bools.forEach(function (k) { page.querySelector('#' + k).checked = !!config[k]; });
+                        page.querySelector('#ssPlaylistHint').textContent = config.PlaylistName;
+                        Dashboard.hideLoadingMsg();
+                    });
+                    loadHistory();
+                });
+
+                page.querySelector('#SubtitleSyncConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        text.forEach(function (k) { config[k] = page.querySelector('#' + k).value; });
+                        config.MaxOffsetSeconds = parseInt(config.MaxOffsetSeconds, 10) || 60;
+                        bools.forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
+                        ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        });
+                    });
+                    return false;
+                });
+
+                page.querySelector('#ssTest').addEventListener('click', function () {
+                    var out = page.querySelector('#ssTestResult');
+                    out.textContent = 'Testing… (save first if you changed the settings)';
+                    ApiClient.fetch({ url: ApiClient.getUrl('SubtitleSync/Test'), type: 'POST', dataType: 'json' }).then(function (r) {
+                        out.textContent = (r.ok ? '✅ ' : '❌ ') + r.message;
+                    }).catch(function (err) { out.textContent = '❌ ' + err; });
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

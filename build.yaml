@@ -1,0 +1,14 @@
+---
+name: "Subtitle Sync"
+guid: "91ca68d2-3d17-4b72-9c6c-311f29c9e929"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Let users request a subtitle re-sync via Bazarr"
+description: >
+  Users add a movie or episode to the playlist "Subtitles out of sync".
+  A scheduled task asks Bazarr to re-time the external subtitles (ffsubsync)
+  and removes the item from the playlist.
+category: "Subtitles"
+owner: "Klaasvdb"
+artifacts:
+  - "Jellyfin.Plugin.SubtitleSync.dll"
