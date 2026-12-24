@@ -23,6 +23,8 @@ public class SubtitleSyncController : ControllerBase
     private readonly ILibraryManager _libraryManager;
     private readonly IUserManager _userManager;
 
+    private static bool UndoEnabled => Plugin.Instance?.Configuration.ShowUndoButton != false;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SubtitleSyncController"/> class.
     /// </summary>
@@ -66,7 +68,7 @@ public class SubtitleSyncController : ControllerBase
     public ActionResult GetUndo([FromRoute] Guid itemId, [FromQuery] int subtitleStreamIndex)
     {
         var item = _libraryManager.GetItemById(itemId);
-        var last = item is null ? null : _syncService.GetUndoInfo(item, subtitleStreamIndex);
+        var last = item is null || !UndoEnabled ? null : _syncService.GetUndoInfo(item, subtitleStreamIndex);
         return Ok(new { available = last is not null && Math.Abs(last.Scale - 1.0) < 0.001, offsetSeconds = last?.OffsetSeconds });
     }
 
@@ -79,6 +81,11 @@ public class SubtitleSyncController : ControllerBase
     [HttpPost("Items/{itemId}/Undo")]
     public ActionResult<SyncJob> Undo([FromRoute] Guid itemId, [FromQuery] int subtitleStreamIndex)
     {
+        if (!UndoEnabled)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
         var item = _libraryManager.GetItemById(itemId);
         if (item is null)
         {

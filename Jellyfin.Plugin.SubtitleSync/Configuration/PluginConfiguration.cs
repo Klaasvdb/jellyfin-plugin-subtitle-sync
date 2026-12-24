@@ -23,6 +23,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool ShowPlayerButton { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether viewers can undo the last sync of a subtitle.
+    /// </summary>
+    public bool ShowUndoButton { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the playlist workflow (for apps without the button) is enabled.
     /// </summary>
     public bool EnablePlaylistRequests { get; set; }
