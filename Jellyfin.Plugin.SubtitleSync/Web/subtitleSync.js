@@ -199,6 +199,17 @@
         return item;
     }
 
+    // Jellyfin positions the menu before our items are added, so move it back on screen when it has grown.
+    function keepOnScreen(scroller) {
+        var dialog = scroller.closest('.actionSheet');
+        if (!dialog || !dialog.style.top) { return; } // fullscreen (TV) menus are not positioned
+        // offsetWidth/offsetHeight ignore the opening animation; same 20px/10px margins as jellyfin-web.
+        var top = Math.min(parseFloat(dialog.style.top), window.innerHeight - dialog.offsetHeight - 20);
+        var left = Math.min(parseFloat(dialog.style.left), window.innerWidth - dialog.offsetWidth - 20);
+        dialog.style.top = Math.max(top, 10) + 'px';
+        dialog.style.left = Math.max(left, 10) + 'px';
+    }
+
     function addMenuItems() {
         if (!settingsClickedAt || Date.now() - settingsClickedAt > 3000) { return; }
         var scrollers = document.querySelectorAll('.actionSheetScroller');
@@ -209,10 +220,12 @@
         settingsClickedAt = 0; // only the first menu, not the submenus it opens
 
         scroller.appendChild(makeItem(sample, 'subtitleSyncMenuItem', 'sync', T.button, function () { start(false); }));
+        keepOnScreen(scroller);
         if (undoInfo) {
             undoInfo.then(function (info) {
                 if (info && info.available && document.body.contains(scroller) && !scroller.querySelector('.subtitleSyncUndoItem')) {
                     scroller.appendChild(makeItem(sample, 'subtitleSyncUndoItem', 'undo', T.undo, function () { start(true); }));
+                    keepOnScreen(scroller);
                 }
             });
         }
