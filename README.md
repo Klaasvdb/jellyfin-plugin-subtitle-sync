@@ -45,6 +45,7 @@ Reload Jellyfin in your browser: open a video, click the gear ⚙️ and you'll 
 |---|---|---|
 | Bazarr URL / API key | – | URL as seen from the Jellyfin server |
 | Show the sync button in the web player | on | |
+| Show "Undo subtitle sync" after a sync | on | Undo shifts the whole subtitle back by the offset of the last sync. Turn off if Bazarr syncs with a tool that can shift parts by different amounts, such as LAPSE |
 | Playlist requests | off | Playlist mode for apps without the button |
 | Playlist name | `Subtitles out of sync` | Translate it for your users if you like |
 | Create this playlist for every user | off | |

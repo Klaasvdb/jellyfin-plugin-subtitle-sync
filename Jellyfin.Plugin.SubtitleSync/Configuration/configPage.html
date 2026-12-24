@@ -34,6 +34,13 @@
                         </label>
                         <div class="fieldDescription">After changing this, users need to reload the page.</div>
                     </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="ShowUndoButton" type="checkbox" is="emby-checkbox" />
+                            <span>Show "Undo subtitle sync" after a sync</span>
+                        </label>
+                        <div class="fieldDescription">Undo shifts the whole subtitle back by the offset of the last sync. Turn this off if Bazarr syncs with a tool that can shift parts by different amounts, such as LAPSE.</div>
+                    </div>
 
                     <h3>Playlist requests (for apps without the button)</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
@@ -101,7 +108,7 @@
                 var pluginId = '91ca68d2-3d17-4b72-9c6c-311f29c9e929';
                 var page = document.querySelector('#SubtitleSyncConfigPage');
                 var text = ['BazarrUrl', 'BazarrApiKey', 'PlaylistName', 'Languages', 'MaxOffsetSeconds'];
-                var bools = ['ShowPlayerButton', 'EnablePlaylistRequests', 'CreatePlaylistsForUsers', 'RemoveFromPlaylistWhenDone', 'NoFixFramerate', 'GoldenSectionSearch'];
+                var bools = ['ShowPlayerButton', 'ShowUndoButton', 'EnablePlaylistRequests', 'CreatePlaylistsForUsers', 'RemoveFromPlaylistWhenDone', 'NoFixFramerate', 'GoldenSectionSearch'];
 
                 function esc(s) {
                     var d = document.createElement('div');
